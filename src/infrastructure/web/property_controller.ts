@@ -1,0 +1,55 @@
+import { PropertyService } from "../../application/services/property_service";
+import { Request, Response } from "express";
+
+export class PropertyController {
+  private propertyService: PropertyService;
+
+  constructor(propertyService: PropertyService) {
+    this.propertyService = propertyService;
+  }
+
+  async createProperty(req: Request, res: Response): Promise<Response> {
+    try {
+      const { name, description, maxGuests, basePricePerNight } = req.body;
+
+      const property = await this.propertyService.createProperty(
+        name,
+        description,
+        maxGuests,
+        basePricePerNight
+      );
+
+      return res.status(201).json({
+        message: "Property created successfully",
+        property: {
+          id: property.getId(),
+          name: property.getName(),
+          description: property.getDescription(),
+          maxGuests: property.getMaxGuests(),
+          basePricePerNight: property.getBasePricePerNight(),
+        },
+      });
+    } catch (error: any) {
+      if (error.message === "O nome é obrigatório") {
+        return res
+          .status(400)
+          .json({ message: "O nome da propriedade é obrigatório." });
+      }
+      if (
+        error.message === "O número máximo de hóspedes deve ser maior que zero"
+      ) {
+        return res
+          .status(400)
+          .json({ message: "A capacidade máxima deve ser maior que zero." });
+      }
+      if (error.message === "O preço base por noite deve ser maior que zero") {
+        return res
+          .status(400)
+          .json({ message: "O preço base por noite é obrigatório." });
+      }
+      return res
+        .status(400)
+        .json({ message: error.message || "An unexpected error occurred" });
+    }
+  }
+}
